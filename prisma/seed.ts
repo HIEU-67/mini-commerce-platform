@@ -1,4 +1,5 @@
-import { InventoryChangeType, PrismaClient } from "@prisma/client";
+import { InventoryChangeType, PrismaClient, UserRole } from "@prisma/client";
+import { hashPassword } from "../src/lib/auth/password";
 
 const prisma = new PrismaClient();
 
@@ -40,13 +41,36 @@ const SEED_PRODUCTS = [
   },
 ];
 
-async function main() {
+const SEED_USERS = [
+  {
+    email: "admin@minicommerce.local",
+    name: "Quản trị viên Hệ thống",
+    passwordPlain: "Admin@123456",
+    role: UserRole.ADMIN,
+  },
+  {
+    email: "customer@minicommerce.local",
+    name: "Nguyễn Minh Khách",
+    passwordPlain: "Customer@123456",
+    role: UserRole.CUSTOMER,
+  },
+];
+
+async function seedProducts() {
   for (const item of SEED_PRODUCTS) {
     const existing = await prisma.product.findUnique({
       where: { sku: item.sku },
     });
 
     if (existing) {
+      await prisma.product.update({
+        where: { id: existing.id },
+        data: {
+          name: item.name,
+          description: item.description,
+          price: item.price,
+        },
+      });
       continue;
     }
 
@@ -77,8 +101,31 @@ async function main() {
       }
     });
   }
+}
 
-  console.log("Seed completed successfully.");
+async function seedUsers() {
+  for (const account of SEED_USERS) {
+    await prisma.user.upsert({
+      where: { email: account.email },
+      update: {
+        name: account.name,
+        role: account.role,
+        passwordHash: hashPassword(account.passwordPlain),
+      },
+      create: {
+        email: account.email,
+        name: account.name,
+        role: account.role,
+        passwordHash: hashPassword(account.passwordPlain),
+      },
+    });
+  }
+}
+
+async function main() {
+  await seedProducts();
+  await seedUsers();
+  console.log("Seed completed successfully (products + ADMIN & CUSTOMER accounts).");
 }
 
 main()

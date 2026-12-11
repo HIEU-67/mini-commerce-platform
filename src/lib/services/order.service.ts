@@ -85,7 +85,10 @@ function isUniqueConstraintError(error: unknown): boolean {
  * Creates a PENDING order, atomically reserving stock with FOR UPDATE + conditional UPDATE
  * and computing all item prices and totalAmount strictly from database records.
  */
-export async function createOrder(input: CreateOrderInput) {
+export async function createOrder(
+  input: CreateOrderInput,
+  userId?: string | null,
+) {
   const normalizedItems = normalizeItems(input.items);
   const payloadHash = computePayloadHash(input, normalizedItems);
 
@@ -183,6 +186,7 @@ export async function createOrder(input: CreateOrderInput) {
       const order = await tx.order.create({
         data: {
           orderCode: generateOrderCode(),
+          userId: userId ?? null,
           idempotencyKey: input.idempotencyKey,
           requestPayloadHash: payloadHash,
           status: OrderStatus.PENDING,

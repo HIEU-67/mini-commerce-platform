@@ -22,7 +22,7 @@ export function assertIsolatedTestDatabase(): void {
 export async function resetTestDatabase(): Promise<void> {
   assertIsolatedTestDatabase();
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "inventory_logs", "order_items", "orders", "products" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "inventory_logs", "order_items", "orders", "products", "users" RESTART IDENTITY CASCADE',
   );
 }
 

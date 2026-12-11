@@ -1,11 +1,13 @@
 export type AppErrorCode =
   | "VALIDATION_ERROR"
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
   | "NOT_FOUND"
   | "OUT_OF_STOCK"
   | "RESERVATION_EXPIRED"
   | "INVALID_STATE_TRANSITION"
   | "IDEMPOTENCY_CONFLICT"
+  | "EMAIL_ALREADY_EXISTS"
   | "INTERNAL_ERROR";
 
 export class AppError extends Error {

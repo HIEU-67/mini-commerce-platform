@@ -1,3 +1,13 @@
+export type UserRoleType = "CUSTOMER" | "ADMIN";
+
+export interface PublicUserDto {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRoleType;
+  createdAt: string | Date;
+}
+
 export type OrderStatusType =
   | "PENDING"
   | "CONFIRMED"

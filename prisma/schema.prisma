@@ -7,6 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
 enum OrderStatus {
   PENDING
   CONFIRMED
@@ -19,6 +24,20 @@ enum InventoryChangeType {
   RESERVE
   RESTOCK_ON_CANCEL
   IMPORT_STOCK
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  name         String   @db.VarChar(120)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         UserRole @default(CUSTOMER)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  orders Order[]
+
+  @@map("users")
 }
 
 model Product {
@@ -42,6 +61,7 @@ model Product {
 model Order {
   id                    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   orderCode             String      @unique @map("order_code") @db.VarChar(32)
+  userId                String?     @map("user_id") @db.Uuid
   idempotencyKey        String      @unique @map("idempotency_key") @db.VarChar(128)
   paymentIdempotencyKey String?     @unique @map("payment_idempotency_key") @db.VarChar(128)
   requestPayloadHash    String      @map("request_payload_hash") @db.VarChar(64)
@@ -59,11 +79,13 @@ model Order {
   createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
   items         OrderItem[]
   inventoryLogs InventoryLog[]
 
   @@index([status, createdAt(sort: Desc)], map: "idx_orders_status_created_at")
   @@index([status, expiresAt], map: "idx_orders_status_expires_at")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_orders_user_created_at")
   @@map("orders")
 }
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Navbar } from "@/components/Navbar";
+import { getCurrentSessionUser } from "@/lib/services/auth.service";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,15 +8,22 @@ export const metadata: Metadata = {
   description: "ACID Order & Multi-Step Inventory Flow Platform",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let initialUser = null;
+  try {
+    initialUser = await getCurrentSessionUser();
+  } catch {
+    initialUser = null;
+  }
+
   return (
     <html lang="vi">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <Navbar />
+        <Navbar initialUser={initialUser} />
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>
       </body>
     </html>

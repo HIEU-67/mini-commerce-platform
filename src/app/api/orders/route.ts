@@ -1,6 +1,7 @@
 import { OrderStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getSessionFromRequest } from "@/lib/auth/session";
 import { handleApiError, parseJsonBody } from "@/lib/errors/http-handler";
 import { createOrder, listOrders } from "@/lib/services/order.service";
 import { createOrderSchema } from "@/lib/validators/order.schema";
@@ -23,7 +24,8 @@ export async function POST(request: Request) {
   try {
     const body = await parseJsonBody(request);
     const input = createOrderSchema.parse(body);
-    const result = await createOrder(input);
+    const session = getSessionFromRequest(request);
+    const result = await createOrder(input, session?.sub ?? null);
     return NextResponse.json(
       {
         order: result.order,

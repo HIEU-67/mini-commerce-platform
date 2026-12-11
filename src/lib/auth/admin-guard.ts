@@ -1,29 +1,52 @@
 import crypto from "node:crypto";
+import { UserRole } from "@prisma/client";
 import { AppError } from "@/lib/errors/app-error";
+import { getSessionFromRequest } from "./session";
 
-/**
- * Lightweight admin guard for /api/admin/* endpoints.
- * When ADMIN_API_SECRET is configured, callers must supply a matching `x-admin-secret` header.
- * When unset (local development), requests are permitted so local testing stays frictionless.
- */
-export function assertAdminAuthorized(request: Request): void {
+function matchesAdminSecret(request: Request): boolean {
   const configuredSecret = process.env.ADMIN_API_SECRET?.trim();
   if (!configuredSecret) {
-    return;
+    return false;
   }
 
   const providedSecret = request.headers.get("x-admin-secret")?.trim() ?? "";
+  if (!providedSecret) {
+    return false;
+  }
+
   const expectedBuf = Buffer.from(configuredSecret, "utf8");
   const providedBuf = Buffer.from(providedSecret, "utf8");
 
-  if (
-    expectedBuf.length !== providedBuf.length ||
-    !crypto.timingSafeEqual(expectedBuf, providedBuf)
-  ) {
+  return (
+    expectedBuf.length === providedBuf.length &&
+    crypto.timingSafeEqual(expectedBuf, providedBuf)
+  );
+}
+
+/**
+ * Authorizes /api/admin/* endpoints via either:
+ * 1) A valid x-admin-secret header (when ADMIN_API_SECRET is configured), or
+ * 2) An authenticated HttpOnly session cookie with role === ADMIN.
+ */
+export function assertAdminAuthorized(request: Request): void {
+  if (matchesAdminSecret(request)) {
+    return;
+  }
+
+  const session = getSessionFromRequest(request);
+  if (!session) {
     throw new AppError(
       "UNAUTHORIZED",
       401,
-      "Không có quyền truy cập tài nguyên quản trị.",
+      "Vui lòng đăng nhập bằng tài khoản ADMIN để truy cập.",
+    );
+  }
+
+  if (session.role !== UserRole.ADMIN) {
+    throw new AppError(
+      "FORBIDDEN",
+      403,
+      "Tài khoản của bạn không có quyền quản trị (ADMIN).",
     );
   }
 }
