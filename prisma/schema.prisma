@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPING
+  COMPLETED
+  CANCELLED
+}
+
+enum InventoryChangeType {
+  RESERVE
+  RESTOCK_ON_CANCEL
+  IMPORT_STOCK
+}
+
+model Product {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sku         String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+  price       Int
+  stock       Int
+  version     Int      @default(1)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  orderItems    OrderItem[]
+  inventoryLogs InventoryLog[]
+
+  @@map("products")
+}
+
+model Order {
+  id                    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderCode             String      @unique @map("order_code") @db.VarChar(32)
+  idempotencyKey        String      @unique @map("idempotency_key") @db.VarChar(128)
+  paymentIdempotencyKey String?     @unique @map("payment_idempotency_key") @db.VarChar(128)
+  requestPayloadHash    String      @map("request_payload_hash") @db.VarChar(64)
+  status                OrderStatus @default(PENDING)
+  customerName          String      @map("customer_name") @db.VarChar(120)
+  customerPhone         String      @map("customer_phone") @db.VarChar(20)
+  shippingAddress       String      @map("shipping_address") @db.Text
+  note                  String?     @db.Text
+  totalAmount           Int         @map("total_amount")
+  expiresAt             DateTime    @map("expires_at") @db.Timestamptz(6)
+  confirmedAt           DateTime?   @map("confirmed_at") @db.Timestamptz(6)
+  shippedAt             DateTime?   @map("shipped_at") @db.Timestamptz(6)
+  completedAt           DateTime?   @map("completed_at") @db.Timestamptz(6)
+  cancelledAt           DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  items         OrderItem[]
+  inventoryLogs InventoryLog[]
+
+  @@index([status, createdAt(sort: Desc)], map: "idx_orders_status_created_at")
+  @@index([status, expiresAt], map: "idx_orders_status_expires_at")
+  @@map("orders")
+}
+
+model OrderItem {
+  id                  String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId             String @map("order_id") @db.Uuid
+  productId           String @map("product_id") @db.Uuid
+  productNameSnapshot String @map("product_name_snapshot") @db.VarChar(255)
+  unitPrice           Int    @map("unit_price")
+  quantity            Int
+  lineTotal           Int    @map("line_total")
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, productId])
+  @@map("order_items")
+}
+
+model InventoryLog {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId      String              @map("product_id") @db.Uuid
+  orderId        String?             @map("order_id") @db.Uuid
+  changeType     InventoryChangeType @map("change_type")
+  quantityChange Int                 @map("quantity_change")
+  stockBefore    Int                 @map("stock_before")
+  stockAfter     Int                 @map("stock_after")
+  note           String?             @db.VarChar(255)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([productId, createdAt(sort: Desc)], map: "idx_inventory_logs_product_created")
+  @@index([orderId], map: "idx_inventory_logs_order")
+  @@map("inventory_logs")
+}
