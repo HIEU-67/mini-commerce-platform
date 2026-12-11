@@ -1,5 +1,3 @@
-const originalDatabaseUrl = process.env.DATABASE_URL;
-
 function tryLoadEnvFile(filePath: string) {
   try {
     if (typeof process.loadEnvFile === "function") {
@@ -11,16 +9,17 @@ function tryLoadEnvFile(filePath: string) {
 }
 
 tryLoadEnvFile(".env");
+const devDatabaseUrl = process.env.DATABASE_URL;
+
 tryLoadEnvFile(".env.test");
 
-if (process.env.DATABASE_URL_TEST) {
-  if (
-    originalDatabaseUrl &&
-    process.env.DATABASE_URL_TEST === originalDatabaseUrl
-  ) {
+const testDatabaseUrl = process.env.DATABASE_URL_TEST;
+
+if (testDatabaseUrl) {
+  if (devDatabaseUrl && testDatabaseUrl === devDatabaseUrl) {
     throw new Error(
       "DATABASE_URL_TEST must point to a separate database from DATABASE_URL.",
     );
   }
-  process.env.DATABASE_URL = process.env.DATABASE_URL_TEST;
+  process.env.DATABASE_URL = testDatabaseUrl;
 }
