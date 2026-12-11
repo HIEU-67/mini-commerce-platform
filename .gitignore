@@ -1,0 +1,16 @@
+# Biến môi trường thật
+.env
+.env.local
+.env.*.local
+
+# Thư mục thư viện & build
+node_modules/
+.next/
+dist/
+build/
+
+# Dữ liệu cục bộ & khóa bảo mật
+*.db
+*.sqlite
+*.pem
+*.key

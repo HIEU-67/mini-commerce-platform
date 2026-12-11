@@ -1,0 +1,51 @@
+{
+  // 1. Bắt buộc hỏi ý kiến trước khi chạy mọi lệnh Terminal không có trong danh sách cho phép
+  "antigravity.agent.terminalPolicy": "ask",
+
+  // 2. Danh sách lệnh an toàn được chạy tự động (chỉ đọc / kiểm tra trạng thái)
+  "antigravity.agent.allowCommands": [
+    "git status",
+    "git diff",
+    "ls",
+    "dir"
+  ],
+
+  // 3. Danh sách lệnh bắt buộc phải xác nhận bằng tay
+  "antigravity.agent.askCommands": [
+    "npm install",
+    "npx",
+    "git commit",
+    "git push"
+  ],
+
+  // 4. Chặn tuyệt đối các lệnh nguy hiểm hoặc đọc biến môi trường
+  "antigravity.agent.denyCommands": [
+    "rm -rf",
+    "del /f",
+    "sudo",
+    "git push --force",
+    "printenv",
+    "env",
+    "cat .env",
+    "type .env"
+  ],
+
+  // 5. Khóa phạm vi đọc/ghi tệp chỉ trong thư mục dự án hiện tại
+  "antigravity.workspace.restrictToRoot": true,
+
+  // 6. Cấm Antigravity đọc các tệp chứa mật khẩu / khóa bí mật
+  "antigravity.workspace.ignoredFiles": [
+    ".env",
+    ".env.local",
+    ".env.*.local",
+    "*.pem",
+    "*.key"
+  ],
+
+  // 7. Cô lập trình duyệt kiểm thử (/browser) khỏi tài khoản Chrome cá nhân
+  "antigravity.browser.isolatedProfile": true,
+  "antigravity.browser.allowedDomains": [
+    "localhost",
+    "127.0.0.1"
+  ]
+}
